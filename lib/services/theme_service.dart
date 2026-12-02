@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Device-level service for managing and persisting application theme mode.
 class ThemeService {
   static const String _themeKey = 'themeMode';
 
@@ -24,7 +23,6 @@ class ThemeService {
     }
   }
 
-  /// Updates the current theme mode and persists it to SharedPreferences.
   Future<void> setMode(ThemeMode newMode) async {
     mode.value = newMode;
     switch (newMode) {

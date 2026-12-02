@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/auth_service.dart';
 
-/// Login and registration page.
 class LoginPage extends StatefulWidget {
   final AuthService authService;
 

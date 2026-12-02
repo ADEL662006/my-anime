@@ -7,7 +7,6 @@ import 'services/auth_service.dart';
 import 'services/favourites_service.dart';
 import 'services/theme_service.dart';
 
-/// Configures the application routing using GoRouter with authentication redirect guards.
 GoRouter createRouter(
   AuthService authService,
   FavouritesService favouritesService,

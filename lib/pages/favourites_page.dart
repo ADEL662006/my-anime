@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/anime.dart';
 import '../services/anime_service.dart';
 import '../services/auth_service.dart';
@@ -8,7 +9,6 @@ import '../widgets/anime_card.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/error_view.dart';
 
-/// Favourites page displaying all saved anime for the logged-in user.
 class FavouritesPage extends StatefulWidget {
   final AuthService authService;
   final FavouritesService favouritesService;
@@ -33,9 +33,7 @@ class _FavouritesPageState extends State<FavouritesPage> {
   @override
   void initState() {
     super.initState();
-    // ═════════════════════════════════════════════════════════════
-    // PART C INSTRUMENTATION
-    // ═════════════════════════════════════════════════════════════
+
     debugPrint("Favourites: initState");
 
     _loadFavourites();
@@ -79,7 +77,6 @@ class _FavouritesPageState extends State<FavouritesPage> {
     await widget.favouritesService.remove(animeId);
     if (!mounted) return;
 
-    // Immediately remove from displayed list without refetching from server
     setState(() {
       _favItems.removeWhere((item) => item.id == animeId);
     });
@@ -91,12 +88,25 @@ class _FavouritesPageState extends State<FavouritesPage> {
     final crossAxisCount = screenWidth > 900
         ? 5
         : screenWidth > 600
-            ? 3
-            : 2;
+        ? 3
+        : 2;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Favourites'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Back (pop)',
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+        ],
       ),
       drawer: AppDrawer(
         authService: widget.authService,

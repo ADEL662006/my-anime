@@ -3,12 +3,10 @@ import '../api/api_client.dart';
 import '../models/anime.dart';
 import '../models/page_result.dart';
 
-/// Service responsible for fetching anime data from the Kitsu API using [ApiClient].
 class AnimeService {
   static const String _sparseFields =
       'canonicalTitle,averageRating,episodeCount,synopsis,posterImage,coverImage,status,startDate';
 
-  /// Fetches a paginated page of anime with optional text and status filtering.
   static Future<PageResult> getAnimePage({
     int limit = 20,
     int offset = 0,
@@ -47,7 +45,6 @@ class AnimeService {
     }
   }
 
-  /// Fetches multiple anime items by their unique IDs in a single HTTP request.
   static Future<List<Anime>> getAnimeByIds(List<String> ids) async {
     if (ids.isEmpty) return [];
 

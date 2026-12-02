@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/anime.dart';
 import '../services/anime_service.dart';
 import '../services/auth_service.dart';
@@ -9,7 +10,8 @@ import '../widgets/anime_card.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/error_view.dart';
 
-/// Home page displaying a paginated grid of anime with search capability.
+const bool kEnablePartCFix = false;
+
 class HomePage extends StatefulWidget {
   final AuthService authService;
   final FavouritesService favouritesService;
@@ -45,12 +47,8 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    // ═════════════════════════════════════════════════════════════
-    // PART C INSTRUMENTATION
-    // ═════════════════════════════════════════════════════════════
     debugPrint("Home: initState");
 
-    // Load favourites ONCE in initState as specified by Part C instructions
     _favouriteIds = Set<String>.from(widget.favouritesService.getIds());
 
     _scrollController.addListener(_onScroll);
@@ -73,6 +71,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onSearchChanged(String query) {
+    setState(() {});
+
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 500), () {
       final trimmed = query.trim();
@@ -86,6 +86,7 @@ class _HomePageState extends State<HomePage> {
   void _clearSearch() {
     _searchController.clear();
     _debounceTimer?.cancel();
+    setState(() {});
     if (_activeSearchQuery.isNotEmpty) {
       _activeSearchQuery = '';
       _fetchInitialPage();
@@ -100,6 +101,7 @@ class _HomePageState extends State<HomePage> {
       _error = null;
       _offset = 0;
       _hasMore = true;
+      _isLoadingMore = false;
     });
 
     try {
@@ -158,7 +160,6 @@ class _HomePageState extends State<HomePage> {
         _isLoadingMore = false;
       });
 
-      // Page 2+ failure: show SnackBar, keep existing items, do NOT advance offset
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString().replaceAll('Exception: ', '')),
@@ -183,18 +184,19 @@ class _HomePageState extends State<HomePage> {
       }
     });
   }
+  void _reloadFavourites() {
+    setState(() {
+      _favouriteIds = Set<String>.from(widget.favouritesService.getIds());
+    });
+  }
 
-  // ═════════════════════════════════════════════════════════════
-  // PART C: OPTIONAL FIX FOR TEST 2 STALE HEART STATE
-  // ═════════════════════════════════════════════════════════════
-  // If navigating using `await context.push('/fav')`, call this method
-  // after popping back to update stale favourite hearts:
-  //
-  // void _reloadFavourites() {
-  //   setState(() {
-  //     _favouriteIds = Set<String>.from(widget.favouritesService.getIds());
-  //   });
-  // }
+  Future<void> _openFavourites() async {
+    await context.push('/fav');
+    if (!mounted) return;
+    if (kEnablePartCFix) {
+      _reloadFavourites();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -202,13 +204,18 @@ class _HomePageState extends State<HomePage> {
     final crossAxisCount = screenWidth > 900
         ? 5
         : screenWidth > 600
-            ? 3
-            : 2;
+        ? 3
+        : 2;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('MyAnime'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.favorite),
+            tooltip: 'Favourites (push)',
+            onPressed: _openFavourites,
+          ),
           ValueListenableBuilder<ThemeMode>(
             valueListenable: widget.themeService.mode,
             builder: (context, currentMode, child) {
@@ -235,7 +242,6 @@ class _HomePageState extends State<HomePage> {
       ),
       body: Column(
         children: [
-          // Search Field
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: TextField(
@@ -246,9 +252,9 @@ class _HomePageState extends State<HomePage> {
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: _clearSearch,
-                      )
+                  icon: const Icon(Icons.clear),
+                  onPressed: _clearSearch,
+                )
                     : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -257,7 +263,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-          // Main Body
           Expanded(
             child: _buildBody(crossAxisCount),
           ),
@@ -340,7 +345,7 @@ class _HomePageState extends State<HomePage> {
                 mainAxisSpacing: 12,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) {
+                    (context, index) {
                   final anime = _items[index];
                   final isFav = _favouriteIds.contains(anime.id);
                   return AnimeCard(

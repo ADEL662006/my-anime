@@ -1,6 +1,5 @@
 import 'anime.dart';
 
-/// Container for a paginated list of Anime items from the Kitsu API.
 class PageResult {
   final List<Anime> items;
   final bool hasNext;
@@ -12,7 +11,6 @@ class PageResult {
     this.totalCount,
   });
 
-  /// Factory constructor to safely parse paginated data and skip individual malformed items.
   factory PageResult.fromJson(Map<String, dynamic> json) {
     final items = <Anime>[];
     final data = json['data'];
@@ -23,7 +21,6 @@ class PageResult {
           try {
             items.add(Anime.fromJson(item));
           } catch (_) {
-            // One broken item must never break the page
           }
         }
       }
